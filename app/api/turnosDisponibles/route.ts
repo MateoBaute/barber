@@ -16,7 +16,7 @@ export async function POST(request: Request) {
         }
 
         const [rows] = await db.query(
-            "SELECT horario FROM turnos WHERE fecha = ?",
+            "SELECT horario FROM turnos WHERE fecha = ? AND estado != 'cancelado'",
             [fecha]
         );
 
