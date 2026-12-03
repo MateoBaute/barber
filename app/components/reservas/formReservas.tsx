@@ -44,22 +44,22 @@ export default function FormReservas() {
         }
     }, [searchParams]);
 
-    useEffect(() => {
-        async function cargarDatosUsuario() {
-            try {
-                const response = await fetch('/api/auth/perfil');
-                const data = await response.json();
+    async function cargarDatosUsuario() {
+        try {
+            const response = await fetch('/api/auth/perfil');
+            const data = await response.json();
 
-                if (data.success && data.usuario) {
-                    setNombre(data.usuario.nombre ?? '');
-                    setEmail(data.usuario.correo ?? '');
-                    setTelefono(data.usuario.telefono ?? '');
-                }
-            } catch (error) {
-                console.error('Error al cargar datos del usuario logueado:', error);
+            if (data.success && data.usuario) {
+                setNombre(data.usuario.nombre ?? '');
+                setEmail(data.usuario.correo ?? '');
+                setTelefono(data.usuario.telefono ?? '');
             }
+        } catch (error) {
+            console.error('Error al cargar datos del usuario logueado:', error);
         }
+    }
 
+    useEffect(() => {
         cargarDatosUsuario();
     }, []);
 
@@ -120,6 +120,7 @@ export default function FormReservas() {
         setHorariosDisponibles([]);
         setFechaSeleccionada(false);
         setMetodoPago('online');
+        cargarDatosUsuario();
     }
 
     async function confirmarTurno() {
@@ -276,8 +277,8 @@ export default function FormReservas() {
                                                     setIsOpen(false);
                                                 }}
                                                 className={`w-full p-2 rounded-xl text-left transition-all duration-200 flex justify-between items-center gap-3 ${servicioSlug === s.slug
-                                                        ? 'bg-gradient-to-r from-accent/12 via-accent/6 to-transparent border border-accent/20'
-                                                        : 'hover:bg-surface-border/30'
+                                                    ? 'bg-gradient-to-r from-accent/12 via-accent/6 to-transparent border border-accent/20'
+                                                    : 'hover:bg-surface-border/30'
                                                     }`}
                                             >
                                                 <div className="min-w-0 flex-1 pr-2">
