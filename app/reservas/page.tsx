@@ -53,7 +53,7 @@ export default function Reservas() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-slide-up">
                     <div className="text-center p-6 bg-surface border border-surface-border rounded-lg hover:border-accent transition duration-300">
                         <h3 className="text-lg font-bold text-accent mb-2">Horarios</h3>
-                        <p className="text-sm text-text-secondary">Lun-Sab: 9:00 - 19:00<br />Dom: 10:00 - 14:00</p>
+                        <p className="text-sm text-text-secondary">Lun-Vie: 8:00 - 23:00<br />Sab-Dom: Cerrado</p>
                     </div>
                     <div className="text-center p-6 bg-surface border border-surface-border rounded-lg hover:border-accent transition duration-300">
                         <h3 className="text-lg font-bold text-accent mb-2">Pago Seguro</h3>

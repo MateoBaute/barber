@@ -26,6 +26,8 @@ export default function CustomDatePicker({ value, onChange, label }: CustomDateP
 
     const handleSelectDate = (day: number) => {
         const selected = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+        if (selected.getDay() === 0 || selected.getDay() === 6) return;
+
         const formattedDate = selected.toISOString().split('T')[0];
         onChange(formattedDate);
         setIsOpen(false);
@@ -33,6 +35,8 @@ export default function CustomDatePicker({ value, onChange, label }: CustomDateP
 
     const handleToday = () => {
         const today = new Date();
+        if (today.getDay() === 0 || today.getDay() === 6) return;
+
         const formattedDate = today.toISOString().split('T')[0];
         onChange(formattedDate);
         setCurrentDate(today);
@@ -56,19 +60,22 @@ export default function CustomDatePicker({ value, onChange, label }: CustomDateP
     }, []);
 
     const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    const dayNames = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
-    const days = [];
-    const startDay = firstDayOfMonth(currentDate);
+    const dayNames = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi'];
+    const days: (number | null)[] = [];
+    const firstWeekday = firstDayOfMonth(currentDate);
+    const startDay = firstWeekday >= 1 && firstWeekday <= 5 ? firstWeekday - 1 : 0;
     const totalDays = daysInMonth(currentDate);
 
     for (let i = 0; i < startDay; i++) {
         days.push(null);
     }
     for (let i = 1; i <= totalDays; i++) {
-        days.push(i);
+        const weekday = new Date(currentDate.getFullYear(), currentDate.getMonth(), i).getDay();
+        if (weekday !== 0 && weekday !== 6) days.push(i);
     }
 
     const displayDate = value ? new Date(value + 'T00:00:00').toLocaleDateString('es-AR') : 'Seleccionar fecha';
+    const todayIsWeekend = [0, 6].includes(new Date().getDay());
 
     return (
         <div ref={pickerRef} className="relative">
@@ -109,7 +116,7 @@ export default function CustomDatePicker({ value, onChange, label }: CustomDateP
                     </div>
 
                     {/* Day names */}
-                    <div className="grid grid-cols-7 gap-1 mb-2">
+                    <div className="grid grid-cols-5 gap-1 mb-2">
                         {dayNames.map((day) => (
                             <div key={day} className="text-center text-xs font-bold text-accent py-2">
                                 {day}
@@ -118,14 +125,14 @@ export default function CustomDatePicker({ value, onChange, label }: CustomDateP
                     </div>
 
                     {/* Calendar days */}
-                    <div className="grid grid-cols-7 gap-1 mb-4">
+                    <div className="grid grid-cols-5 gap-1 mb-4">
                         {days.map((day, index) => (
                             <button
                                 key={index}
                                 type="button"
                                 onClick={() => day && handleSelectDate(day)}
                                 disabled={!day}
-                                className={`aspect-square rounded-lg text-sm font-semibold transition duration-300 ${
+                                className={`w-auto p-3 rounded-lg text-sm font-semibold transition duration-300 ${
                                     !day
                                         ? 'text-gray-600'
                                         : day === (value ? new Date(value + 'T00:00:00').getDate() : null) &&
@@ -151,7 +158,8 @@ export default function CustomDatePicker({ value, onChange, label }: CustomDateP
                         <button
                             type="button"
                             onClick={handleToday}
-                            className="flex-1 py-2 px-3 bg-accent text-accent-text-on rounded-lg hover:bg-accent-strong transition text-sm font-semibold"
+                            disabled={todayIsWeekend}
+                            className="flex-1 py-2 px-3 bg-accent text-accent-text-on rounded-lg hover:bg-accent-strong disabled:opacity-50 disabled:cursor-not-allowed transition text-sm font-semibold"
                         >
                             Hoy
                         </button>
