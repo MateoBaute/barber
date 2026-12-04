@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import CustomDatePicker from '../CustomDatePicker';
+import CustomDatePicker from './CustomDatePicker';
 import { servicios } from '@/lib/servicios';
 
 type MetodoPago = 'online' | 'local';
@@ -29,14 +29,12 @@ export default function FormReservas() {
 
     const horarios: string[] = [
         "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
-        "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+        "11:00", "11:30", "13:00", "13:30",
         "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
         "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
         "20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00"
     ];
 
-    // Si llegamos desde /reservas?servicio=slug (botón "Reservar" de /servicios),
-    // preseleccionamos ese servicio automáticamente.
     useEffect(() => {
         const paramServicio = searchParams.get('servicio');
         if (paramServicio && servicios.some(s => s.slug === paramServicio)) {
@@ -277,7 +275,7 @@ export default function FormReservas() {
                                                     setIsOpen(false);
                                                 }}
                                                 className={`w-full p-2 rounded-xl text-left transition-all duration-200 flex justify-between items-center gap-3 ${servicioSlug === s.slug
-                                                    ? 'bg-gradient-to-r from-accent/12 via-accent/6 to-transparent border border-accent/20'
+                                                    ? 'bg-linear-to-r from-accent/12 via-accent/6 to-transparent border border-accent/20'
                                                     : 'hover:bg-surface-border/30'
                                                     }`}
                                             >
