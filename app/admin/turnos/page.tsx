@@ -19,14 +19,12 @@ type FiltroEstado = 'pendiente' | 'completado' | 'cancelado' | 'todos';
 export default function TurnosAdminPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [turnos, setTurnos] = useState<Turno[]>([]);
-    const [filtro, setFiltro] = useState<FiltroEstado>('pendiente');
-    const [cambio, setCambio] = useState(false);
+    const [filtro, setFiltro] = useState<FiltroEstado>('todos');
 
-    async function cargarTurnos() {
+    async function fetchTurnos() {
         setIsLoading(true);
         try {
-            const query = filtro === 'todos' ? '' : `?estado=${filtro}`;
-            const response = await fetch(`/api/turnos${query}`, {
+            const response = await fetch(`/api/turnos`, {
                 method: 'GET',
                 headers: { 'Content-Type': 'application/json' },
             });
@@ -41,6 +39,10 @@ export default function TurnosAdminPage() {
             setIsLoading(false);
         }
     }
+
+    useEffect(() => {
+        fetchTurnos();
+    }, [])
 
     function sortTurnos(items: Turno[]) {
         const safeParse = (t: Turno) => {
@@ -58,9 +60,9 @@ export default function TurnosAdminPage() {
         return [...items].sort((a, b) => safeParse(a) - safeParse(b));
     }
 
-    useEffect(() => {
-        cargarTurnos();
-    }, [cambio, filtro]);
+    const turnosFiltrados = filtro === 'todos'
+        ? turnos
+        : turnos.filter((turno) => turno.estado === filtro);
 
     async function cambiarEstado(id: number, nuevoEstado: 'completado' | 'cancelado') {
         try {
@@ -71,8 +73,10 @@ export default function TurnosAdminPage() {
             });
 
             const data = await response.json();
-            if (data.success) {
-                setCambio(!cambio);
+            if (response.ok && data.success) {
+                setTurnos((turnosActuales) => turnosActuales.map((turno) =>
+                    turno.id === id ? { ...turno, estado: nuevoEstado } : turno
+                ));
             } else {
                 alert(data.message || 'No se pudo actualizar el turno.');
             }
@@ -94,7 +98,7 @@ export default function TurnosAdminPage() {
 
             const data = await response.json();
             if (data.success) {
-                setCambio(!cambio);
+                setTurnos((turnosActuales) => turnosActuales.filter((turno) => turno.id !== id));
             }
         } catch (error) {
             console.log(error);
@@ -116,11 +120,10 @@ export default function TurnosAdminPage() {
                     <button
                         key={f.valor}
                         onClick={() => setFiltro(f.valor)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition duration-300 ${
-                            filtro === f.valor
-                                ? 'bg-accent text-accent-text-on'
-                                : 'bg-surface border border-surface-border text-text-secondary hover:border-accent'
-                        }`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition duration-300 ${filtro === f.valor
+                            ? 'bg-accent text-accent-text-on'
+                            : 'bg-surface border border-surface-border text-text-secondary hover:border-accent'
+                            }`}
                     >
                         {f.label}
                     </button>
@@ -142,8 +145,8 @@ export default function TurnosAdminPage() {
                         <div>Acciones</div>
                     </div>
 
-                    {turnos.length > 0 ? (
-                        turnos.map((t) => (
+                    {turnosFiltrados.length > 0 ? (
+                        turnosFiltrados.map((t) => (
                             <div
                                 key={t.id}
                                 className="grid grid-cols-1 md:grid-cols-6 gap-4 bg-surface border border-surface-border rounded-lg p-4 text-foreground mb-2"
@@ -161,11 +164,10 @@ export default function TurnosAdminPage() {
                                 })}</div>
                                 <div className="text-accent">{t.horario}</div>
                                 <div>
-                                    <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                                        t.estado_pago === 'pagado'
-                                            ? 'bg-accent/20 text-accent'
-                                            : 'bg-text-muted/20 text-text-muted'
-                                    }`}>
+                                    <span className={`px-2 py-1 rounded text-xs font-semibold ${t.estado_pago === 'pagado'
+                                        ? 'bg-accent/20 text-accent'
+                                        : 'bg-text-muted/20 text-text-muted'
+                                        }`}>
                                         {t.estado_pago === 'pagado' ? 'Pagado' : 'En el local'}
                                     </span>
                                 </div>
