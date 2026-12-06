@@ -74,7 +74,8 @@ export default function Header() {
                         { href: "/", label: "Inicio" },
                         { href: "/servicios", label: "Servicios" },
                         { href: "/contacto", label: "Contacto" },
-                        { href: "/reservas", label: "Reservar" }
+                        { href: "/reservas", label: "Reservar" },
+                        { href: "/tienda", label: "Tienda" }
                     ].map((item) => (
                         <Link
                             key={item.href}
@@ -135,6 +136,7 @@ export default function Header() {
                             <span>Ingresar</span>
                         </Link>
                     )}
+                    
                 </div>
 
                 <button
