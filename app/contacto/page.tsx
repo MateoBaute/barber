@@ -77,11 +77,11 @@ export default function Contacto() {
                     </div>
                     <div className="p-6 bg-surface border border-surface-border rounded-lg hover:border-accent transition duration-300 text-center">
                         <h3 className="text-xl font-bold text-accent mb-2">Teléfono</h3>
-                        <p className="text-text-secondary">+598 2 1234 5678<br />Lun-Sab: 9:00 - 19:00</p>
+                        <p className="text-text-secondary">+598 2 1234 5678<br />Lun-Vie: 8:00 - 23:00</p>
                     </div>
                     <div className="p-6 bg-surface border border-surface-border rounded-lg hover:border-accent transition duration-300 text-center">
                         <h3 className="text-xl font-bold text-accent mb-2">Email</h3>
-                        <p className="text-text-secondary break-words">info@barber.com<br />reservas@barber.com</p>
+                        <p className="text-text-secondary wrap-break">info@barber.com<br />reservas@barber.com</p>
                     </div>
                 </div>
 
@@ -109,7 +109,7 @@ export default function Contacto() {
                                         fill
                                         className="w-full h-full object-cover group-hover:scale-110 transition duration-500"
                                     />
-                                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/90"></div>
+                                    <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-black/90"></div>
                                 </div>
 
                                 {/* Info */}
