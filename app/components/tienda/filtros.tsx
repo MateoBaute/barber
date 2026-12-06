@@ -55,7 +55,6 @@ export default function Filtros({ productos, onBuscar }: { productos: Producto[]
             (marca === 'todas' || producto.marca === marca)
         );
 
-        console.log('Productos filtrados:', productosFiltrados);
         onBuscar(productosFiltrados);
     }
 
