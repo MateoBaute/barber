@@ -28,6 +28,7 @@ export default function Filtros({ productos, onBuscar }: { productos: Producto[]
     const [precioMax, setPrecioMax] = useState<number | null>(null);
     const [categoria, setCategoria] = useState<string>('todas');
     const [marca, setMarca] = useState<string>('todas');
+    const [errorFiltro, setErrorFiltro] = useState<string | null>(null);
 
     const [marcasOpen, setMarcasOpen] = useState(false);
     const [categoriasOpen, setCategoriasOpen] = useState(false);
@@ -41,16 +42,24 @@ export default function Filtros({ productos, onBuscar }: { productos: Producto[]
     }
 
     function filtrarProductos() {
-        const min = precioMin !== null && Number.isFinite(precioMin) && precioMin >= 0
-            ? precioMin
-            : null;
-        const max = precioMax !== null && Number.isFinite(precioMax) && precioMax >= 0
-            ? precioMax
-            : null;
+        if (
+            (precioMin !== null && (!Number.isFinite(precioMin) || precioMin < 0)) ||
+            (precioMax !== null && (!Number.isFinite(precioMax) || precioMax < 0))
+        ) {
+            setErrorFiltro('Los precios deben ser números iguales o mayores que cero.');
+            return;
+        }
+
+        if (precioMin !== null && precioMax !== null && precioMin > precioMax) {
+            setErrorFiltro('El precio mínimo no puede superar el precio máximo.');
+            return;
+        }
+
+        setErrorFiltro(null);
 
         const productosFiltrados = productos.filter((producto) =>
-            (min === null || producto.precio >= min) &&
-            (max === null || producto.precio <= max) &&
+            (precioMin === null || producto.precio >= precioMin) &&
+            (precioMax === null || producto.precio <= precioMax) &&
             (categoria === 'todas' || producto.categoria === categoria) &&
             (marca === 'todas' || producto.marca === marca)
         );
@@ -63,6 +72,7 @@ export default function Filtros({ productos, onBuscar }: { productos: Producto[]
         setPrecioMax(null);
         setCategoria('todas');
         setMarca('todas');
+        setErrorFiltro(null);
         onBuscar(productos);
     }
 
@@ -73,18 +83,26 @@ export default function Filtros({ productos, onBuscar }: { productos: Producto[]
                 <input
                     type="number"
                     min="0"
+                    step="any"
                     placeholder="Precio mínimo"
                     value={precioMin ?? ''}
-                    onChange={(event) => setPrecioMin(event.target.value === '' ? null : event.target.valueAsNumber)}
+                    onChange={(event) => {
+                        setPrecioMin(event.target.value === '' ? null : event.target.valueAsNumber);
+                        setErrorFiltro(null);
+                    }}
                     className="w-full rounded-xl border border-surface-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/15"
                 />
 
                 <input
                     type="number"
                     min="0"
+                    step="any"
                     placeholder="Precio máximo"
                     value={precioMax ?? ''}
-                    onChange={(event) => setPrecioMax(event.target.value === '' ? null : event.target.valueAsNumber)}
+                    onChange={(event) => {
+                        setPrecioMax(event.target.value === '' ? null : event.target.valueAsNumber);
+                        setErrorFiltro(null);
+                    }}
                     className="w-full rounded-xl border border-surface-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/15"
                 />
 
@@ -222,6 +240,11 @@ export default function Filtros({ productos, onBuscar }: { productos: Producto[]
 
 
             </div>
+            {errorFiltro && (
+                <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+                    {errorFiltro}
+                </p>
+            )}
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 <button
                     type="button"
