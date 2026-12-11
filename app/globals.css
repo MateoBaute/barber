@@ -161,3 +161,11 @@ body {
   font-family: var(--font-geist-sans), sans-serif;
   color: var(--foreground);
 }
+
+.product-carousel-scrollbar {
+  scrollbar-width: none;
+}
+
+.product-carousel-scrollbar::-webkit-scrollbar {
+  display: none;
+}
