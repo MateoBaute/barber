@@ -226,7 +226,7 @@ export default function ProductoDetalle() {
             </h2>
             <p className="text-xs text-text-muted">Deslizá para explorar →</p>
           </div>
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-full">
             <Cards
               horizontal
               productos={productos
