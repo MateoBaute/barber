@@ -69,7 +69,7 @@ export default function Cards({
         (scrollState.previous || scrollState.next);
 
     return (
-        <div className={horizontal ? "flex w-full min-w-0 items-center gap-2" : "w-full min-w-0"}>
+        <div className={horizontal ? "flex w-full min-w-0 items-center gap-2 " : "w-full min-w-0"}>
             {showControls && (
                 <button
                     type="button"
@@ -109,23 +109,23 @@ export default function Cards({
                     {productos.map((producto) => (
                         <article
                             key={producto.id}
-                            className={`group flex h-full flex-col rounded-2xl border border-surface-border bg-surface/70 p-5 shadow-sm transition duration-300 hover:border-accent/40 hover:shadow-xl hover:shadow-black/20 sm:p-6 ${
+                            className={`group flex h-full flex-col rounded-2xl border border-surface-border bg-surface/70 text-left shadow-sm transition duration-300 hover:border-accent/40 hover:border-2 hover:shadow-xl hover:shadow-black/20 ${
                                 horizontal
                                     ? "w-full shrink-0 snap-start sm:w-[calc(50%-0.375rem)] md:w-[calc(33.333%-0.5rem)]"
                                     : "hover:-translate-y-1"
                             }`}
                         >
-                            <div className="mb-5 flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded-xl border border-surface-border bg-background/70">
+                            <div className="mb-5 flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded-t-2xl border border-surface-border bg-background/70">
                                 <svg aria-hidden="true" className="h-10 w-10 text-text-muted/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <rect x="3" y="3" width="18" height="18" rx="3" strokeWidth="1.5" />
                                     <circle cx="8.5" cy="8.5" r="1.5" strokeWidth="1.5" />
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 15-5-5L5 21" />
                                 </svg>
                             </div>
-                            <h3 className="h-14 line-clamp-2 text-xl font-semibold leading-snug text-foreground">{producto.nombre}</h3>
-                            <p className="mt-3 h-21 line-clamp-3 text-base leading-7 text-text-secondary">{producto.descripcion}</p>
-                            <p className="mt-5 text-2xl font-semibold tabular-nums text-accent">${producto.precio}</p>
-                            <div className="mt-auto pt-6">
+                            <h3 className="h-7 line-clamp-2 text-xl font-semibold leading-snug text-foreground pl-5">{producto.nombre}</h3>
+                            <p className="mt-0 h-15 line-clamp-3 text-base leading-7 text-text-secondary pl-5">{producto.descripcion}</p>
+                            <p className="mt-0 text-2xl font-semibold tabular-nums text-accent pl-5">${producto.precio}</p>
+                            <div className="mt-3 mb-5 px-5 ">
                                 <Link
                                     href={`/tienda/${producto.id}`}
                                     className="inline-flex w-full items-center justify-center rounded-xl border border-accent/40 px-4 py-3 text-sm font-semibold text-accent transition hover:border-accent hover:bg-accent hover:text-accent-text-on focus:outline-none focus:ring-2 focus:ring-accent/30"
