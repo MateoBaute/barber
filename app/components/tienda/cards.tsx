@@ -99,7 +99,7 @@ export default function Cards({
                 <div
                     ref={horizontal ? trackRef : undefined}
                     className={horizontal
-                        ? "product-carousel-scrollbar flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth px-1 py-3"
+                        ? "product-carousel-scrollbar mx-1 flex min-w-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth px-0 py-3"
                         : "grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
                     }
                     role={horizontal ? "region" : undefined}
