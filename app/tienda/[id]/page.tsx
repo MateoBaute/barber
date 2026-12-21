@@ -20,6 +20,8 @@ export default function ProductoDetalle() {
   const [LoggedIn, setLoggedIn] = useState(false);
   const [productos, setProductos] = useState<Producto[]>([]);
 
+  const [cantidad, setCantidad] = useState(1);
+
   const { id } = useParams<{ id: string }>()
   const [resultado, setResultado] = useState<{
     id: string
@@ -46,8 +48,24 @@ export default function ProductoDetalle() {
     }
   }
 
-  function agregarCarrito() {
+  async function agregarCarrito() {
     if (!producto) return
+
+    try {
+      const response = await fetch('/api/carrito', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ producto, cantidad })
+      })
+      const data = await response.json()
+      if (data.success) {
+        alert(`${cantidad} unidad(es) de "${producto.nombre}" agregadas al carrito.`)
+      }
+    } catch (error) {
+      console.error('Error agregando producto al carrito:', error)
+    }
   }
 
 
@@ -55,7 +73,7 @@ export default function ProductoDetalle() {
     try {
       const response = await fetch('/api/productos', {
         method: 'GET',
-        headers: { 'Contetn-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' }
       })
       const data = await response.json()
       if (response.ok) {
@@ -209,9 +227,42 @@ export default function ProductoDetalle() {
               </div>
             </dl>
             {LoggedIn ? (
-              <button onClick={agregarCarrito} className="mt-8 rounded-lg bg-accent px-6 py-3 text-m font-medium text-accent-foreground hover:bg-accent/80 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 hover:transition hover:duration-300 hover:ease-in-out focus:ring-offset-background">
-                Agregar al carrito
-              </button>
+              <div className="mt-4">
+                <div className="my-7 h-px w-full bg-surface-border" />
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={agregarCarrito}
+                    disabled={producto.stock <= 0}
+                    className="min-w-0 flex-1 whitespace-nowrap rounded-lg bg-accent px-3 py-3 text-sm font-medium text-accent-text-on transition hover:bg-accent/80 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Agregar al carrito
+                  </button>
+                  <div className="flex shrink-0 items-center gap-2" aria-label="Cantidad">
+                    <button
+                      type="button"
+                      aria-label="Disminuir cantidad"
+                      onClick={() => setCantidad((actual) => Math.max(1, actual - 1))}
+                      disabled={cantidad <= 1}
+                      className="rounded-lg bg-surface-border px-3 py-2 text-foreground hover:bg-surface/50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      -
+                    </button>
+                    <span aria-live="polite" className="min-w-6 text-center text-lg font-bold tabular-nums text-foreground">
+                      {cantidad}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Aumentar cantidad"
+                      onClick={() => setCantidad((actual) => Math.min(producto.stock, actual + 1))}
+                      disabled={cantidad >= producto.stock}
+                      className="rounded-lg bg-surface-border px-3 py-2 text-foreground hover:bg-surface/50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
             ) : (
               <p className="mt-8 text-sm text-text-secondary">
                 Inicia sesión para agregar productos al carrito
