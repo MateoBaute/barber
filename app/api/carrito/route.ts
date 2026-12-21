@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
 import db from "@/lib/db";
 import { obtenerUsuarioSesion } from "@/lib/auth";
 
@@ -21,6 +22,12 @@ interface IdRow extends RowDataPacket {
 interface ItemRow extends RowDataPacket {
     id: number;
     cantidad: number;
+}
+
+interface CarritoItemPropietarioRow extends RowDataPacket {
+    item_id: number;
+    carrito_id: number;
+    usuario_id: number;
 }
 
 interface TotalRow extends RowDataPacket {
@@ -166,6 +173,125 @@ export async function POST(request: Request) {
             message: "Error al agregar el producto al carrito."
         }, { status: 500 });
 
+    } finally {
+        connection.release();
+    }
+}
+
+export async function DELETE(request: Request) {
+    const sesion = await obtenerUsuarioSesion();
+    if (!sesion) {
+        return NextResponse.json(
+            { success: false, message: "Iniciá sesión para eliminar productos del carrito." },
+            { status: 401 }
+        );
+    }
+
+    let body: unknown;
+    try {
+        body = await request.json();
+    } catch {
+        return NextResponse.json(
+            { success: false, message: "El cuerpo de la solicitud no es válido." },
+            { status: 400 }
+        );
+    }
+
+    const itemId = Number(
+        typeof body === "object" && body !== null && "itemId" in body
+            ? body.itemId
+            : NaN
+    );
+    if (!Number.isSafeInteger(itemId) || itemId <= 0) {
+        return NextResponse.json(
+            { success: false, message: "El ID del producto del carrito no es válido." },
+            { status: 400 }
+        );
+    }
+
+    let connection: PoolConnection;
+    try {
+        connection = await db.getConnection();
+    } catch (error) {
+        console.error("Error al obtener conexión en DELETE /api/carrito:", error);
+        return NextResponse.json(
+            { success: false, message: "No se pudo eliminar el producto del carrito." },
+            { status: 500 }
+        );
+    }
+
+    try {
+        await connection.beginTransaction();
+
+        const [filas] = await connection.query<CarritoItemPropietarioRow[]>(
+            `SELECT ci.id AS item_id, ci.carrito_id, c.usuario_id
+             FROM carrito_items ci
+             INNER JOIN carritos c ON c.id = ci.carrito_id
+             WHERE ci.id = ? AND c.estado = 'activo'
+             LIMIT 1
+             FOR UPDATE`,
+            [itemId]
+        );
+        const carritoItem = filas[0];
+
+        if (!carritoItem || carritoItem.usuario_id !== sesion.userId) {
+            await connection.rollback();
+            return NextResponse.json(
+                { success: false, message: "No se encontró el producto en tu carrito." },
+                { status: 404 }
+            );
+        }
+
+        const [eliminacion] = await connection.query<ResultSetHeader>(
+            `DELETE FROM carrito_items
+             WHERE id = ? AND carrito_id = ?`,
+            [carritoItem.item_id, carritoItem.carrito_id]
+        );
+
+        if (eliminacion.affectedRows === 0) {
+            await connection.rollback();
+            return NextResponse.json(
+                { success: false, message: "No se encontró el producto en tu carrito." },
+                { status: 404 }
+            );
+        }
+
+        await connection.query(
+            `UPDATE ${TABLA_CARRITOS}
+             SET fecha_actualizacion = NOW()
+             WHERE id = ? AND usuario_id = ?`,
+            [carritoItem.carrito_id, sesion.userId]
+        );
+
+        const [totales] = await connection.query<TotalRow[]>(
+            `SELECT COALESCE(SUM(ci.cantidad), 0) AS total
+             FROM carrito_items ci
+             WHERE ci.carrito_id = ?`,
+            [carritoItem.carrito_id]
+        );
+
+        await connection.commit();
+
+        return NextResponse.json(
+            {
+                success: true,
+                message: "Producto eliminado del carrito.",
+                totalItems: Number(totales[0].total),
+            },
+            { status: 200 }
+        );
+    } catch (error) {
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Error al revertir DELETE /api/carrito:", rollbackError);
+        }
+
+        console.error("Error en DELETE /api/carrito:", error);
+        return NextResponse.json(
+            { success: false, message: "No se pudo eliminar el producto del carrito." },
+            { status: 500 }
+        );
     } finally {
         connection.release();
     }
