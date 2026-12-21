@@ -57,7 +57,7 @@ export default function ProductoDetalle() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ producto, cantidad })
+        body: JSON.stringify({ productoId: producto?.id, cantidad })
       })
       const data = await response.json()
       if (data.success) {
