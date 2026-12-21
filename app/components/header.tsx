@@ -109,6 +109,13 @@ export default function Header() {
                                     >
                                         Perfil
                                     </Link>
+                                    <Link
+                                        href="/carrito"
+                                        onClick={() => setAccountMenuOpen(false)}
+                                        className="block px-4 py-2 text-sm text-text-secondary hover:text-accent hover:bg-white/5 transition"
+                                    >
+                                        Carrito
+                                    </Link>
                                     {usuario.rol === 'admin' && (
                                         <Link
                                             href="/admin"
