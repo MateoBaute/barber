@@ -31,7 +31,7 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} bg-background text-foreground flex flex-col min-h-screen`}>
         <MyAppContextProvider>
           <Header />
-          <main className="max-w-200 mx-auto flex-grow text-center p-4">
+          <main className="max-w-200 mx-auto grow text-center p-4">
             {children}
           </main>
           <Footer />
