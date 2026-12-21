@@ -219,10 +219,10 @@ export default function ProductoDetalle() {
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wider text-text-muted">
-                  Disponibilidad
+                  Disponibilidad (stock {producto.stock})
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-foreground">
-                  {producto.stock > 0 ? 'Disponible' : 'Agotado'}
+                  {producto.stock > 0 ? `Disponible ` : 'Agotado'}
                 </dd>
               </div>
             </dl>
