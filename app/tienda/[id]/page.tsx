@@ -219,10 +219,10 @@ export default function ProductoDetalle() {
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wider text-text-muted">
-                  Disponibilidad
+                  Disponibilidad (stock {producto.stock})
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-foreground">
-                  {producto.stock > 0 ? 'Disponible' : 'Agotado'}
+                  {producto.stock > 0 ? `Disponible ` : 'Agotado'}
                 </dd>
               </div>
             </dl>
@@ -270,14 +270,14 @@ export default function ProductoDetalle() {
             )}
           </section>
         </article>
-        <section className="mt-10 rounded-3xl border border-surface-border bg-surface/70 p-6 shadow-xl shadow-black/10 sm:p-2">
-          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <section className="mt-10 overflow-hidden rounded-3xl border border-surface-border bg-surface/70 p-6 shadow-xl shadow-black/10 sm:p-2">
+          <div className=" mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="text-lg font-semibold tracking-tight text-foreground mt-4 ml-9 ">
               Productos relacionados
             </h2>
             <p className="text-xs text-text-muted mr-9">Deslizá para explorar →</p>
           </div>
-          <div className="mx-auto w-full">
+          <div className=" mx-auto w-full">
             <Cards
               horizontal
               productos={productos
