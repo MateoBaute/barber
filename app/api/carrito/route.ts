@@ -30,6 +30,10 @@ interface CarritoItemPropietarioRow extends RowDataPacket {
     usuario_id: number;
 }
 
+interface CarritoItemActualizableRow extends CarritoItemPropietarioRow {
+    stock: number;
+}
+
 interface TotalRow extends RowDataPacket {
     total: string | number;
 }
@@ -290,6 +294,140 @@ export async function DELETE(request: Request) {
         console.error("Error en DELETE /api/carrito:", error);
         return NextResponse.json(
             { success: false, message: "No se pudo eliminar el producto del carrito." },
+            { status: 500 }
+        );
+    } finally {
+        connection.release();
+    }
+}
+
+export async function PATCH(request: Request) {
+    const sesion = await obtenerUsuarioSesion();
+    if (!sesion) {
+        return NextResponse.json(
+            { success: false, message: "Iniciá sesión para actualizar tu carrito." },
+            { status: 401 }
+        );
+    }
+
+    let body: unknown;
+    try {
+        body = await request.json();
+    } catch {
+        return NextResponse.json(
+            { success: false, message: "El cuerpo de la solicitud no es válido." },
+            { status: 400 }
+        );
+    }
+
+    const itemId = Number(
+        typeof body === "object" && body !== null && "itemId" in body
+            ? body.itemId
+            : NaN
+    );
+    const cantidad = Number(
+        typeof body === "object" && body !== null && "cantidad" in body
+            ? body.cantidad
+            : NaN
+    );
+    if (
+        !Number.isSafeInteger(itemId) || itemId <= 0 ||
+        !Number.isSafeInteger(cantidad) || cantidad <= 0
+    ) {
+        return NextResponse.json(
+            { success: false, message: "El producto o la cantidad no son válidos." },
+            { status: 400 }
+        );
+    }
+
+    let connection: PoolConnection;
+    try {
+        connection = await db.getConnection();
+    } catch (error) {
+        console.error("Error al obtener conexión en PATCH /api/carrito:", error);
+        return NextResponse.json(
+            { success: false, message: "No se pudo actualizar la cantidad del producto." },
+            { status: 500 }
+        );
+    }
+
+    try {
+        await connection.beginTransaction();
+
+        const [filas] = await connection.query<CarritoItemActualizableRow[]>(
+            `SELECT ci.id AS item_id, ci.carrito_id, c.usuario_id, p.stock
+             FROM carrito_items ci
+             INNER JOIN carritos c ON c.id = ci.carrito_id
+             INNER JOIN productos p ON p.id = ci.producto_id
+             WHERE ci.id = ? AND c.estado = 'activo'
+             LIMIT 1
+             FOR UPDATE`,
+            [itemId]
+        );
+        const carritoItem = filas[0];
+
+        if (!carritoItem || carritoItem.usuario_id !== sesion.userId) {
+            await connection.rollback();
+            return NextResponse.json(
+                { success: false, message: "No se encontró el producto en tu carrito." },
+                { status: 404 }
+            );
+        }
+
+        if (cantidad > carritoItem.stock) {
+            await connection.rollback();
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: `Solo hay ${carritoItem.stock} unidad(es) disponibles.`,
+                    stock: carritoItem.stock,
+                },
+                { status: 409 }
+            );
+        }
+
+        await connection.query(
+            `UPDATE carrito_items
+             SET cantidad = ?
+             WHERE id = ? AND carrito_id = ?`,
+            [cantidad, carritoItem.item_id, carritoItem.carrito_id]
+        );
+
+        await connection.query(
+            `UPDATE ${TABLA_CARRITOS}
+             SET fecha_actualizacion = NOW()
+             WHERE id = ? AND usuario_id = ?`,
+            [carritoItem.carrito_id, sesion.userId]
+        );
+
+        const [totales] = await connection.query<TotalRow[]>(
+            `SELECT COALESCE(SUM(ci.cantidad), 0) AS total
+             FROM carrito_items ci
+             WHERE ci.carrito_id = ?`,
+            [carritoItem.carrito_id]
+        );
+
+        await connection.commit();
+
+        return NextResponse.json(
+            {
+                success: true,
+                message: "Cantidad actualizada.",
+                cantidad,
+                totalItems: Number(totales[0].total),
+            },
+            { status: 200 }
+        );
+    } catch (error) {
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error("Error al revertir PATCH /api/carrito:", rollbackError);
+        }
+
+        console.error("Error en PATCH /api/carrito:", error);
+        return NextResponse.json(
+            { success: false, message: "No se pudo actualizar la cantidad del producto." },
             { status: 500 }
         );
     } finally {
