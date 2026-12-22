@@ -10,8 +10,42 @@ interface CarritoProducto {
   marca: string
   descripcion: string
   img: string | null
+  stock: number
   cantidad: number
   precio_unitario: number
+}
+
+function esObjeto(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+async function leerRespuesta(response: Response): Promise<Record<string, unknown>> {
+  let resultado: unknown
+  try {
+    resultado = await response.json()
+  } catch {
+    throw new Error('El servidor devolvió una respuesta inválida.')
+  }
+
+  if (!esObjeto(resultado)) {
+    throw new Error('El servidor devolvió una respuesta inválida.')
+  }
+
+  return resultado
+}
+
+function validarRespuesta(
+  response: Response,
+  resultado: Record<string, unknown>,
+  mensajeAlternativo: string
+) {
+  if (!response.ok || resultado.success !== true) {
+    throw new Error(
+      typeof resultado.message === 'string'
+        ? resultado.message
+        : mensajeAlternativo
+    )
+  }
 }
 
 const formatoPrecio = new Intl.NumberFormat('es-UY', {
@@ -29,13 +63,15 @@ export default function CarritoContenido({
   const [productos, setProductos] = useState(productosIniciales)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
-  const [eliminando, setEliminando] = useState<number[]>([])
+  const [itemsEnProceso, setItemsEnProceso] = useState<number[]>([])
+  const [itemsEliminando, setItemsEliminando] = useState<number[]>([])
 
   async function quitarProducto(producto: CarritoProducto) {
     const itemId = producto.carrito_item_id
     setError('')
     setMensaje('')
-    setEliminando((actuales) => [...actuales, itemId])
+    setItemsEnProceso((actuales) => [...actuales, itemId])
+    setItemsEliminando((actuales) => [...actuales, itemId])
 
     try {
       const response = await fetch('/api/carrito', {
@@ -44,42 +80,73 @@ export default function CarritoContenido({
         body: JSON.stringify({ itemId }),
       })
 
-      let resultado: unknown
-      try {
-        resultado = await response.json()
-      } catch {
-        throw new Error('El servidor devolvió una respuesta inválida.')
-      }
-
-      if (
-        !response.ok ||
-        typeof resultado !== 'object' ||
-        resultado === null ||
-        !('success' in resultado) ||
-        resultado.success !== true
-      ) {
-        const mensajeError =
-          typeof resultado === 'object' &&
-          resultado !== null &&
-          'message' in resultado &&
-          typeof resultado.message === 'string'
-            ? resultado.message
-            : 'No se pudo eliminar el producto del carrito.'
-        throw new Error(mensajeError)
-      }
+      const resultado = await leerRespuesta(response)
+      validarRespuesta(
+        response,
+        resultado,
+        'No se pudo eliminar el producto del carrito.'
+      )
 
       setProductos((actuales) =>
         actuales.filter((item) => item.carrito_item_id !== itemId)
       )
       setMensaje(`${producto.nombre} se eliminó del carrito.`)
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo eliminar el producto del carrito.'
-      )
+      setError(error instanceof Error ? error.message : 'Error inesperado.')
     } finally {
-      setEliminando((actuales) => actuales.filter((id) => id !== itemId))
+      setItemsEnProceso((actuales) =>
+        actuales.filter((id) => id !== itemId)
+      )
+      setItemsEliminando((actuales) =>
+        actuales.filter((id) => id !== itemId)
+      )
+    }
+  }
+
+  async function actualizarCantidad(
+    producto: CarritoProducto,
+    cantidad: number
+  ) {
+    const itemId = producto.carrito_item_id
+    setError('')
+    setMensaje('')
+    setItemsEnProceso((actuales) => [...actuales, itemId])
+
+    try {
+      const response = await fetch('/api/carrito', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemId, cantidad }),
+      })
+      const resultado = await leerRespuesta(response)
+      validarRespuesta(
+        response,
+        resultado,
+        'No se pudo actualizar la cantidad del producto.'
+      )
+
+      if (
+        typeof resultado.cantidad !== 'number' ||
+        resultado.cantidad !== cantidad
+      ) {
+        throw new Error('El servidor devolvió una cantidad inesperada.')
+      }
+
+      const cantidadActualizada = resultado.cantidad
+      setProductos((actuales) =>
+        actuales.map((item) =>
+          item.carrito_item_id === itemId
+            ? { ...item, cantidad: cantidadActualizada }
+            : item
+        )
+      )
+      setMensaje(`Cantidad de ${producto.nombre} actualizada.`)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Error inesperado.')
+    } finally {
+      setItemsEnProceso((actuales) =>
+        actuales.filter((id) => id !== itemId)
+      )
     }
   }
 
@@ -139,7 +206,7 @@ export default function CarritoContenido({
           <ul className="space-y-4">
             {productos.map((item) => (
               <li
-                key={item.producto_id}
+                key={item.carrito_item_id}
                 className="flex min-w-0 gap-4 rounded-2xl border border-surface-border bg-surface/70 p-4 text-left shadow-sm sm:gap-5 sm:p-5"
               >
                 <Link
@@ -173,10 +240,45 @@ export default function CarritoContenido({
                     {item.descripcion}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm text-text-secondary">
-                      {item.cantidad} ×{' '}
-                      {formatoPrecio.format(item.precio_unitario)}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          actualizarCantidad(item, item.cantidad - 1)
+                        }
+                        aria-label={`Disminuir cantidad de ${item.nombre}`}
+                        disabled={
+                          itemsEnProceso.includes(item.carrito_item_id) ||
+                          item.cantidad <= 1
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-border text-lg font-semibold text-foreground transition hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <span
+                        aria-label={`Cantidad: ${item.cantidad}`}
+                        className="min-w-6 text-center text-sm font-medium tabular-nums"
+                      >
+                        {item.cantidad}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          actualizarCantidad(item, item.cantidad + 1)
+                        }
+                        aria-label={`Aumentar cantidad de ${item.nombre}`}
+                        disabled={
+                          itemsEnProceso.includes(item.carrito_item_id) ||
+                          item.cantidad >= item.stock
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-border text-lg font-semibold text-foreground transition hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        +
+                      </button>
+                      <span className="text-sm text-text-secondary">
+                        × {formatoPrecio.format(item.precio_unitario)}
+                      </span>
+                    </div>
                     <span className="font-semibold tabular-nums text-accent">
                       {formatoPrecio.format(
                         item.precio_unitario * item.cantidad
@@ -187,10 +289,10 @@ export default function CarritoContenido({
                     type="button"
                     onClick={() => quitarProducto(item)}
                     aria-label={`Quitar ${item.nombre} del carrito`}
-                    disabled={eliminando.includes(item.carrito_item_id)}
+                    disabled={itemsEnProceso.includes(item.carrito_item_id)}
                     className="mt-3 self-start text-sm font-medium text-danger transition hover:text-danger/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 disabled:cursor-wait disabled:opacity-60"
                   >
-                    {eliminando.includes(item.carrito_item_id)
+                    {itemsEliminando.includes(item.carrito_item_id)
                       ? 'Eliminando...'
                       : 'Quitar del carrito'}
                   </button>
@@ -212,7 +314,7 @@ export default function CarritoContenido({
           <ul className="mt-5 divide-y divide-surface-border">
             {productos.map((item) => (
               <li
-                key={item.producto_id}
+                key={item.carrito_item_id}
                 className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-3"
               >
                 <div className="min-w-0">

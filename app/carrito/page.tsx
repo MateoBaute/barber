@@ -11,6 +11,7 @@ interface CarritoProducto extends RowDataPacket {
   marca: string
   descripcion: string
   img: string | null
+  stock: number
   cantidad: number
   precio_unitario: number | string
 }
@@ -22,7 +23,7 @@ export default async function CarritoPage() {
   if (usuario) {
     const [filas] = await db.query<CarritoProducto[]>(
       `SELECT ci.id AS carrito_item_id, p.id AS producto_id,
-              p.nombre, p.marca, p.descripcion, p.img,
+              p.nombre, p.marca, p.descripcion, p.img, p.stock,
               ci.cantidad, ci.precio_unitario
        FROM carritos c
        INNER JOIN carrito_items ci ON ci.carrito_id = c.id
@@ -62,6 +63,7 @@ export default async function CarritoPage() {
             marca: item.marca,
             descripcion: item.descripcion,
             img: item.img,
+            stock: item.stock,
             cantidad: item.cantidad,
             precio_unitario: Number(item.precio_unitario),
           }))}
